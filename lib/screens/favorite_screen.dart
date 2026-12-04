@@ -540,7 +540,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                         ),
                         const SizedBox(width: 15),
                         CategoriesIcon(
-                          title: "Offre d'emploi",
+                          title: "Offres d’emploi",
                           iconColor: AdaptiveColors.foreground(
                             context,
                             Colors.lightBlueAccent,
@@ -551,7 +551,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                           ).withValues(alpha: 0.2),
                           iconAsset: 'assets/images/offres.png',
                           onTap: () => setState(
-                            () => selectedCategory = "Offre d'emploi",
+                            () => selectedCategory = "Offres d’emploi",
                           ),
                         ),
                         const SizedBox(width: 15),
@@ -582,7 +582,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
                           ).withValues(alpha: 0.5),
                           icon: Icons.event_outlined,
                           onTap: () =>
-                              setState(() => selectedCategory = "Evenements"),
+                              setState(() => selectedCategory = "Événements"),
                         ),
                         const SizedBox(width: 15),
                         CategoriesIcon(
@@ -616,11 +616,11 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
 
   Widget _buildContent() {
     if (selectedCategory == 'Bons plans') return _buildFavorisBonPlansList();
-    if (selectedCategory == "Offre d'emploi") {
+    if (selectedCategory == "Offres d’emploi") {
       return _buildFavorisJobOffersList();
     }
     if (selectedCategory == 'Formations') return _buildFavorisTrainingsList();
-    if (selectedCategory == 'Evenements') return _buildFavorisEventsList();
+    if (selectedCategory == 'Événements') return _buildFavorisEventsList();
     if (selectedCategory == 'Demandes') return _buildFavorisDemandesList();
     return _buildEmptyState('Bientôt disponible pour cette catégorie');
   }
@@ -1230,7 +1230,7 @@ class _FavoriteScreenState extends State<FavoriteScreen> {
       return _buildEmptyState(
         _searchQuery.isNotEmpty
             ? 'Aucune offre trouvée pour "$_searchQuery"'
-            : "Aucun favoris sur les offre d'emploi",
+            : "Aucune offre d’emploi en favori",
       );
     }
     return Column(children: items.map((jo) => _buildJobOfferCard(jo)).toList());

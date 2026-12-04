@@ -279,7 +279,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     icon: Icons.card_giftcard_outlined,
                   ),
                   CategoriesIcon(
-                    title: "Offre d’emploi",
+                    title: "Offres d’emploi",
                     iconColor: AdaptiveColors.foreground(
                       context,
                       Colors.lightBlueAccent,

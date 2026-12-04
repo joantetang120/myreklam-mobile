@@ -9,6 +9,7 @@
 	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
+		<string>applinks:www.myreklam.fr</string>
 		<string>applinks:myadmin.myreklam.fr</string>
 		<string>applinks:myreklam-admin.maisoft-group.com</string>
 	</array>

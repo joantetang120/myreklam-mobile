@@ -1,3 +1,4 @@
+import 'package:myreklam/utils/owned_announcement_status.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -511,72 +512,14 @@ class _MyAnnouncesScreenState extends State<MyAnnouncesScreen> {
       _events.length +
       _demandes.length;
 
-  int get _activeCount {
-    final activeBp = _bonPlans
-        .where(
-          (bp) => bp['status'] == 'published' || bp['status'] == 'PUBLISHED',
-        )
-        .length;
-    final activeJo = _jobOffers
-        .where(
-          (jo) => jo['status'] == 'PUBLISHED' || jo['status'] == 'published',
-        )
-        .length;
-    final activeTrainings = _trainings
-        .where(
-          (tr) => (tr['status'] ?? '').toString().toUpperCase() == 'PUBLISHED',
-        )
-        .length;
-    final activeEvents = _events
-        .where(
-          (ev) => (ev['status'] ?? '').toString().toUpperCase() == 'PUBLISHED',
-        )
-        .length;
-    final activeDemandes = _demandes
-        .where(
-          (d) => (d['status'] ?? '').toString().toUpperCase() == 'PUBLISHED',
-        )
-        .length;
-    return activeBp +
-        activeJo +
-        activeTrainings +
-        activeEvents +
-        activeDemandes;
-  }
+  Iterable<Map<String, dynamic>> get _allAnnouncements =>
+      [_bonPlans, _jobOffers, _trainings, _events, _demandes].expand((items) => items);
 
-  int get _expiredCount {
-    final expBp = _bonPlans
-        .where(
-          (bp) =>
-              bp['status'] == 'rejected' ||
-              bp['status'] == 'REJECTED' ||
-              bp['status'] == 'ARCHIVED' ||
-              bp['status'] == 'archived',
-        )
-        .length;
-    final expJo = _jobOffers
-        .where(
-          (jo) =>
-              jo['status'] == 'REJECTED' ||
-              jo['status'] == 'rejected' ||
-              jo['status'] == 'ARCHIVED' ||
-              jo['status'] == 'archived',
-        )
-        .length;
-    final expTrainings = _trainings.where((tr) {
-      final status = (tr['status'] ?? '').toString().toUpperCase();
-      return status == 'REJECTED' || status == 'ARCHIVED';
-    }).length;
-    final expEvents = _events.where((ev) {
-      final status = (ev['status'] ?? '').toString().toUpperCase();
-      return status == 'REJECTED' || status == 'ARCHIVED';
-    }).length;
-    final expDemandes = _demandes.where((d) {
-      final status = (d['status'] ?? '').toString().toUpperCase();
-      return status == 'REJECTED' || status == 'ARCHIVED';
-    }).length;
-    return expBp + expJo + expTrainings + expEvents + expDemandes;
-  }
+  int get _activeCount => _allAnnouncements.where(
+      (item) => ownedAnnouncementStatus(item) == OwnedAnnouncementStatus.published).length;
+
+  int get _expiredCount => _allAnnouncements.where(
+      (item) => ownedAnnouncementStatus(item) == OwnedAnnouncementStatus.expired).length;
 
   List<Map<String, dynamic>> get _filteredTrainings {
     if (_searchQuery.isEmpty) return _trainings;
@@ -1371,7 +1314,7 @@ class _MyAnnouncesScreenState extends State<MyAnnouncesScreen> {
                         ),
                         const SizedBox(width: 15),
                         CategoriesIcon(
-                          title: "Offre d'emploi",
+                          title: "Offres d’emploi",
                           iconColor: AdaptiveColors.foreground(
                             context,
                             Colors.lightBlueAccent,
@@ -1382,7 +1325,7 @@ class _MyAnnouncesScreenState extends State<MyAnnouncesScreen> {
                           ).withValues(alpha: 0.2),
                           iconAsset: 'assets/images/offres.png',
                           onTap: () => setState(
-                            () => _selectedFilter = "Offre d'emploi",
+                            () => _selectedFilter = "Offres d’emploi",
                           ),
                         ),
                         const SizedBox(width: 15),
@@ -1447,7 +1390,7 @@ class _MyAnnouncesScreenState extends State<MyAnnouncesScreen> {
   Widget _buildContent() {
     if (_selectedFilter == 'Bons plans') {
       return _buildBonPlansList();
-    } else if (_selectedFilter == "Offre d'emploi") {
+    } else if (_selectedFilter == "Offres d’emploi") {
       return _buildJobOffersList();
     } else if (_selectedFilter == 'Formations') {
       return _buildTrainingsList();
@@ -1587,6 +1530,7 @@ class _MyAnnouncesScreenState extends State<MyAnnouncesScreen> {
     ];
 
     return EvenementCard(
+      isExpired: ownedAnnouncementStatus(ev) == OwnedAnnouncementStatus.expired,
       profileImage: 'assets/images/default_profile.png',
       username: 'Mon événement',
       userType: 'Organisateur',
@@ -1750,7 +1694,9 @@ class _MyAnnouncesScreenState extends State<MyAnnouncesScreen> {
     final category = bp['category'] ?? '';
     final subCategory = bp['sub_category'] ?? '';
     final type = bp['type'] ?? '';
-    final status = bp['status']?.toString() ?? '';
+    final status = ownedAnnouncementStatus(bp) == OwnedAnnouncementStatus.expired
+        ? 'EXPIRED'
+        : bp['status']?.toString() ?? '';
     final merchantName = bp['available_at_name'] ?? '';
     final locationType = bp['available_location_type'] ?? '';
     final createdAt = bp['created_at']?.toString();

@@ -64,7 +64,7 @@ class CategoriesScreen extends StatelessWidget {
         },
       ),
       _CategoryItem(
-        title: "Offre d'emploi",
+        title: "Offres d’emploi",
         description:
             'Trouvez votre prochain emploi ou déposez vos offres de recrutement.',
         icon: Icons.work_outline,
@@ -98,7 +98,7 @@ class CategoriesScreen extends StatelessWidget {
         },
       ),
       _CategoryItem(
-        title: 'Évènement',
+        title: 'Événements',
         description:
             'Participez aux événements et rencontres organisés dans votre région.',
         icon: Icons.event_outlined,

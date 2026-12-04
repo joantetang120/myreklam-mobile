@@ -1,6 +1,7 @@
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:io';
 
+import 'package:myreklam/widgets/publication_quota_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:myreklam/screens/reels_screen.dart';
@@ -147,6 +148,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
         child: ListView(
           padding: const EdgeInsets.all(18),
           children: [
+            const PublicationQuotaNotice('reel'),
             TextField(
               controller: _link,
               enabled: !_publishing && !_compressing,

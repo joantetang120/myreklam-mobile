@@ -23,6 +23,7 @@ class StoryService {
   Future<StoryModel?> uploadStory({
     required Uint8List mediaBytes,
     required String fileName,
+    bool publicPreview = false,
     String? caption,
     String? overlayText,
     String? overlayColor,
@@ -51,6 +52,7 @@ class StoryService {
       );
 
       // Add media_type field for the backend
+      request.fields['public_preview'] = publicPreview ? '1' : '0';
       request.fields['media_type'] = mediaType;
 
       if (caption != null && caption.trim().isNotEmpty) {

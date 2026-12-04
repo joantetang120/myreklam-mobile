@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:myreklam/widgets/social_video_preview.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:myreklam/widgets/post_hashtags.dart';
 
 class PostTag {
   final String title;
@@ -116,6 +117,7 @@ class PostContentCard extends StatelessWidget {
               height: 1.4,
             ),
           ),
+          PostHashtags(text: title),
           // Post image(s)
           if (_effectiveUrls.isNotEmpty) ...[
             const SizedBox(height: 12),

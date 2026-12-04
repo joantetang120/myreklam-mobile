@@ -1,3 +1,4 @@
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:myreklam/config/api_config.dart';
@@ -61,7 +62,7 @@ class _EvenementsScreenState extends State<EvenementsScreen> {
     setState(() => _isLoading = true);
     try {
       final response = await ApiClient().get(
-        '/feed/latest?type=event&limit=50',
+        '/feed/latest?type=event&limit=50&sort=event_date',
       );
       final data = response['data'];
       List<Map<String, dynamic>> fetched = [];
@@ -929,6 +930,7 @@ class _EvenementsScreenState extends State<EvenementsScreen> {
       eventTitle: eventTitle,
       eventImage: eventImage,
       badge: event['status']?.toString(),
+      isExpired: event['is_expired'] == true,
       categories: categories.isNotEmpty ? categories : ['Général'],
       eventDate: _formatEventDate(event),
       location: coverageArea,
@@ -1621,7 +1623,7 @@ class _EvenementsScreenState extends State<EvenementsScreen> {
                                 as Map<String, dynamic>?)?['company_name']
                             ?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -2041,7 +2043,7 @@ class _EvenementsScreenState extends State<EvenementsScreen> {
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,

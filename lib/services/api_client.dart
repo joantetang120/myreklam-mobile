@@ -82,6 +82,7 @@ class ApiClient {
   Future<Map<String, dynamic>> post(
     String endpoint, {
     Map<String, dynamic>? body,
+    Map<String, String> headers = const {},
     bool auth = false,
     Duration? timeout,
   }) async {
@@ -92,7 +93,7 @@ class ApiClient {
       final response = await _client
           .post(
             url,
-            headers: _headers(token: token),
+            headers: {..._headers(token: token), ...headers},
             body: body != null ? jsonEncode(body) : null,
           )
           .timeout(timeout ?? ApiConfig.connectTimeout);

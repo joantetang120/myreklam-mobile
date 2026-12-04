@@ -420,7 +420,7 @@ class EvenementCard extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: onTapCTA,
                   icon: const Icon(Icons.event_outlined, size: 18),
-                  label: const Text("Voir l'évènement"),
+                  label: const Text("Voir l’événement"),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AdaptiveColors.surface(
                       context,

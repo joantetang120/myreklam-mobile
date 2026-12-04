@@ -1,3 +1,4 @@
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -2811,7 +2812,7 @@ class _TrainingDetailScreenState extends State<TrainingDetailScreen> {
     void Function(Map<String, dynamic>, bool)? onDelete,
   }) {
     final user = comment['user'] as Map<String, dynamic>?;
-    final body = comment['body']?.toString() ?? '';
+    final body = readableMentions(comment['body']?.toString() ?? '');
     final createdAt = comment['created_at'];
 
     // Extract user name from nested profiles
@@ -3485,7 +3486,7 @@ class _TrainingDetailScreenState extends State<TrainingDetailScreen> {
                           Expanded(
                             child: TextField(
                               controller: commentCtrl,
-                              decoration: InputDecoration(
+                              decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                 hintText: 'Ajouter un commentaire...',
                                 filled: true,
                                 fillColor: AdaptiveColors.surface(
@@ -3971,7 +3972,7 @@ class _TrainingDetailScreenState extends State<TrainingDetailScreen> {
             }
             final avatarUrl = ApiConfig.resolveMediaUrl(rawAvatarUrl);
 
-            final body = comment['body']?.toString() ?? '';
+            final body = readableMentions(comment['body']?.toString() ?? '');
             final createdAt = comment['created_at'];
             String timeAgo = 'à l\'instant';
             if (createdAt != null) {

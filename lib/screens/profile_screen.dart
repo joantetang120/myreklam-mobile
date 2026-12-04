@@ -743,7 +743,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context,
                         const Color(0xFF2E9B5B),
                       ),
-                      title: _isLoggingOut ? 'Déconnexion...' : 'Deconnexion',
+                      title: _isLoggingOut ? 'Déconnexion...' : 'Déconnexion',
                       onTap: _isLoggingOut ? () {} : _handleLogout,
                       useProStyle: true,
                     ),

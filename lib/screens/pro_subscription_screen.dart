@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:myreklam/models/delegation.dart';
 import 'package:myreklam/services/delegation_manager.dart';
 import 'package:myreklam/screens/particulier_main_screen.dart';
-import 'package:myreklam/services/stripe_payment_service.dart';
-import 'package:myreklam/services/paypal_payment_service.dart';
+import 'package:myreklam/services/api_client.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:myreklam/services/subscription_service.dart';
 
 class ProSubscriptionScreen extends StatelessWidget {
@@ -97,230 +97,50 @@ class _PremiumPlan extends StatefulWidget {
 
 enum _BillingCycle { monthly, annual }
 
-class _PremiumPlanState extends State<_PremiumPlan> {
+class _PremiumPlanState extends State<_PremiumPlan> with WidgetsBindingObserver {
   _BillingCycle _cycle = _BillingCycle.annual;
-  final StripePaymentService _stripeService = StripePaymentService();
-  final PayPalPaymentService _paypalService = PayPalPaymentService();
   bool _isProcessingPayment = false;
+  bool _confirming = false;
+  String? _sessionId;
 
-  // Promo code (Stripe promotion code) state.
-  final TextEditingController _promoController = TextEditingController();
-  String? _appliedPromoCode;
-  String? _promoFeedback; // success or error message shown under the field
-  bool _promoValid = false;
-  bool _checkingPromo = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void dispose() {
-    _promoController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  void _resetPromo() {
-    _appliedPromoCode = null;
-    _promoFeedback = null;
-    _promoValid = false;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _confirmReturn();
   }
 
-  void _showPaymentMethodModal() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      isScrollControlled: true,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) => SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 24,
-                bottom: 24 + MediaQuery.of(ctx).viewInsets.bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 20),
-                    decoration: BoxDecoration(
-                      color: AdaptiveColors.surface(context, Colors.grey[300]),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const Text(
-                    'Choisir votre méthode de paiement',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Abonnement Premium - ${_cycle == _BillingCycle.monthly ? 'Mensuel' : 'Annuel'}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AdaptiveColors.foreground(
-                        context,
-                        Colors.grey[600],
-                      ),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 20),
-                  // Promo / reduction code
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _promoController,
-                          enabled: !_promoValid,
-                          textCapitalization: TextCapitalization.characters,
-                          decoration: InputDecoration(
-                            hintText: 'Code de réduction',
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            suffixIcon: _promoValid
-                                ? IconButton(
-                                    icon: const Icon(Icons.close, size: 18),
-                                    onPressed: () {
-                                      _promoController.clear();
-                                      setModalState(() {
-                                        setState(_resetPromo);
-                                      });
-                                    },
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        height: 46,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AdaptiveColors.surface(
-                              context,
-                              const Color(0xFF1B8D4B),
-                            ),
-                            foregroundColor: AdaptiveColors.foreground(
-                              context,
-                              Colors.white,
-                            ),
-                          ),
-                          onPressed: (_checkingPromo || _promoValid)
-                              ? null
-                              : () => _applyPromo(setModalState),
-                          child: _checkingPromo
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AdaptiveColors.foreground(
-                                      context,
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
-                              : const Text('Appliquer'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_promoFeedback != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      _promoFeedback!,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: _promoValid
-                            ? AdaptiveColors.foreground(
-                                context,
-                                const Color(0xFF1B8D4B),
-                              )
-                            : AdaptiveColors.foreground(context, Colors.red),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  _PaymentOptionTile(
-                    icon: Icons.payment,
-                    label: 'PayPal',
-                    color: AdaptiveColors.foreground(
-                      context,
-                      const Color(0xFF0070BA),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _processPayPalPayment();
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _PaymentOptionTile(
-                    icon: Icons.credit_card,
-                    label: 'Stripe (Carte bancaire)',
-                    color: AdaptiveColors.foreground(
-                      context,
-                      const Color(0xFF635BFF),
-                    ),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _processStripePayment();
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Annuler'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _applyPromo(StateSetter setModalState) async {
-    final code = _promoController.text.trim();
-    if (code.isEmpty) return;
-    setModalState(() => setState(() => _checkingPromo = true));
-
-    final billingCycle = _cycle == _BillingCycle.monthly ? 'monthly' : 'annual';
-    final result = await _stripeService.validatePromo(
-      billingCycle: billingCycle,
-      code: code,
-    );
-
-    setModalState(() {
-      setState(() {
-        _checkingPromo = false;
-        if (result['valid'] == true) {
-          _promoValid = true;
-          _appliedPromoCode = code;
-          final disc = result['discount'] as Map<String, dynamic>?;
-          final amount = result['discounted_amount'];
-          final label = disc?['label']?.toString();
-          _promoFeedback =
-              '✓ Code appliqué${label != null && label.isNotEmpty ? ' ($label)' : ''} — nouveau prix : $amount€';
-        } else {
-          _promoValid = false;
-          _appliedPromoCode = null;
-          _promoFeedback = result['error']?.toString() ?? 'Code invalide';
-        }
-      });
-    });
+  Future<void> _confirmReturn() async {
+    final id = _sessionId;
+    if (id == null || _confirming) return;
+    _confirming = true;
+    try {
+      final result = await ApiClient().authenticatedPost(
+        '/payments/checkout-session/confirm', body: {'session_id': id},
+      );
+      if (result['success'] != true) return;
+      await SubscriptionService().getCurrentSubscription();
+      if (!mounted) return;
+      _sessionId = null;
+      Navigator.pushAndRemoveUntil(context,
+        MaterialPageRoute(builder: (_) => const ParticulierMainScreen()), (_) => false);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Le paiement n’est pas encore confirmé. Vous pouvez reprendre le paiement.'),
+      ));
+    } finally {
+      _confirming = false;
+    }
   }
 
   bool _ensureCanManageSubscription() {
@@ -340,144 +160,43 @@ class _PremiumPlanState extends State<_PremiumPlan> {
   }
 
   Future<void> _processStripePayment() async {
-    if (!_ensureCanManageSubscription()) return;
-    if (_isProcessingPayment) return;
-
+    if (_isProcessingPayment || _confirming || !_ensureCanManageSubscription()) return;
     setState(() => _isProcessingPayment = true);
-
-    // Show loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
-
-    final billingCycle = _cycle == _BillingCycle.monthly ? 'monthly' : 'annual';
-
     try {
-      final success = await _stripeService.processPayment(
-        billingCycle: billingCycle,
-        context: context,
-        promoCode: _appliedPromoCode,
+      final session = await ApiClient().authenticatedPost(
+        '/payments/checkout-session',
+        body: {'billing_cycle': _cycle == _BillingCycle.monthly ? 'monthly' : 'annual'},
       );
-
-      // Hide loading indicator
-      if (mounted && Navigator.canPop(context)) {
-        Navigator.pop(context);
+      final url = Uri.tryParse(session['url']?.toString() ?? '');
+      final id = session['session_id'];
+      if (url == null || url.scheme != 'https' || url.host != 'checkout.stripe.com' || id is! String || id.isEmpty) {
+        throw const FormatException('Session Stripe invalide');
       }
-
-      if (success && mounted) {
-        // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Paiement réussi ! Abonnement Premium activé.'),
-            backgroundColor: AdaptiveColors.surface(context, Colors.green),
-          ),
-        );
-
-        // Navigate to main screen
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const ParticulierMainScreen()),
-          (route) => false,
-        );
+      _sessionId = id;
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        throw StateError('Ouverture de Stripe impossible');
       }
-    } catch (e) {
-      // Hide loading indicator
-      if (mounted && Navigator.canPop(context)) {
-        Navigator.pop(context);
-      }
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erreur de paiement: $e'),
-            backgroundColor: AdaptiveColors.surface(context, Colors.red),
-          ),
-        );
-      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Impossible d’ouvrir le paiement Stripe. Réessayez dans un instant.'),
+      ));
     } finally {
-      if (mounted) {
-        setState(() => _isProcessingPayment = false);
-      }
-    }
-  }
-
-  Future<void> _processPayPalPayment() async {
-    if (!_ensureCanManageSubscription()) return;
-    if (_isProcessingPayment) return;
-
-    setState(() => _isProcessingPayment = true);
-
-    // Show loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
-
-    final billingCycle = _cycle == _BillingCycle.monthly ? 'monthly' : 'annual';
-
-    try {
-      final success = await _paypalService.processPayment(
-        billingCycle: billingCycle,
-        context: context,
-      );
-
-      // Hide loading indicator
-      if (mounted && Navigator.canPop(context)) {
-        Navigator.pop(context);
-      }
-
-      if (success && mounted) {
-        // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Paiement réussi ! Abonnement Premium activé.'),
-            backgroundColor: AdaptiveColors.surface(context, Colors.green),
-          ),
-        );
-
-        // Navigate to main screen
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const ParticulierMainScreen()),
-          (route) => false,
-        );
-      }
-    } catch (e) {
-      // Hide loading indicator
-      if (mounted && Navigator.canPop(context)) {
-        Navigator.pop(context);
-      }
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erreur de paiement PayPal: $e'),
-            backgroundColor: AdaptiveColors.surface(context, Colors.red),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isProcessingPayment = false);
-      }
+      if (mounted) setState(() => _isProcessingPayment = false);
     }
   }
 
   static final Map<_BillingCycle, _PremiumPricing> _pricing = {
     _BillingCycle.monthly: const _PremiumPricing(
-      price: '6,99€',
+      price: '6,90 € HT',
       cadence: '/mois',
-      subLabel: 'Facturé mensuellement',
+      subLabel: '8,28 € TTC par mois (TVA de 20 %)',
       savingsLabel: null,
     ),
     _BillingCycle.annual: const _PremiumPricing(
-      price: '4,99€',
-      cadence: '/mois',
-      subLabel: 'Facturé 59,90€/an',
-      savingsLabel: 'Économisez 22,90€',
+      price: '59,90 € HT',
+      cadence: '/an',
+      subLabel: '71,88 € TTC par an (TVA de 20 %)',
+      savingsLabel: 'Économisez 22,90 € HT',
     ),
   };
 
@@ -681,7 +400,7 @@ class _PremiumPlanState extends State<_PremiumPlan> {
                               FeatureStatus.available,
                             ),
                             FeatureItem(
-                              'Badge "Profil vérifié"',
+                              'Badge Premium sur le profil',
                               FeatureStatus.available,
                             ),
                             FeatureItem(
@@ -711,7 +430,7 @@ class _PremiumPlanState extends State<_PremiumPlan> {
                             begin: Alignment.centerLeft,
                             end: Alignment.centerRight,
                           ),
-                          onTap: _showPaymentMethodModal,
+                          onTap: _processStripePayment,
                         ),
                         const SizedBox(height: 10),
                         // Free plan option (limited features).
@@ -933,7 +652,7 @@ class _PremiumHighlights extends StatelessWidget {
     _HighlightItem(Icons.visibility_outlined, 'Visibilité maximale'),
     _HighlightItem(Icons.trending_up_outlined, 'Croissance accélérée'),
     _HighlightItem(Icons.headset_mic_outlined, 'Support dédié'),
-    _HighlightItem(Icons.verified_outlined, 'Profil vérifié'),
+    _HighlightItem(Icons.workspace_premium_outlined, 'Badge Premium'),
   ];
 
   @override
@@ -1059,63 +778,6 @@ class _GradientButton extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PaymentOptionTile extends StatelessWidget {
-  const _PaymentOptionTile({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 24),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: color,
-                ),
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios,
-              color: color.withValues(alpha: 0.6),
-              size: 16,
-            ),
-          ],
         ),
       ),
     );

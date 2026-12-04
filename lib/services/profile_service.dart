@@ -13,10 +13,18 @@ class ProfileService {
   Future<Map<String, dynamic>> completeParticulierProfile({
     required String pseudo,
     required String phone,
+    String? city,
+    String? postalCode,
   }) async {
     return await _api.authenticatedPut(
       '/profile/particulier',
-      body: {'pseudo': pseudo, 'phone': phone},
+      body: {
+        'pseudo': pseudo,
+        'phone': phone,
+        if (city != null && city.isNotEmpty) 'ville': city,
+        if (postalCode != null && postalCode.isNotEmpty)
+          'code_postal': postalCode,
+      },
     );
   }
 
@@ -140,6 +148,10 @@ class ProfileService {
       fileField: 'image',
     );
   }
+
+  /// DELETE /api/profile/me/banner
+  Future<Map<String, dynamic>> deleteBanner() =>
+      _api.authenticatedDelete('/profile/me/banner');
 
   /// POST /api/profile/me/gallery - Upload single image
   Future<Map<String, dynamic>> uploadGalleryImage(File imageFile) async {

@@ -1,9 +1,15 @@
+import 'package:myreklam/widgets/post_hashtags.dart';
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:async';
 import 'package:myreklam/widgets/additional_social_links.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:myreklam/widgets/profile_location_line.dart';
+import 'package:myreklam/widgets/premium_seal.dart';
+import 'package:myreklam/widgets/public_profile_banner.dart';
+import 'package:myreklam/widgets/profile_banner_editor.dart';
 import 'package:myreklam/widgets/social_video_preview.dart';
 import 'package:myreklam/constants/annonce_status_labels.dart';
 import 'package:myreklam/constants/demande_natures.dart';
@@ -945,6 +951,7 @@ class _PostCardWidgetState extends State<_PostCardWidget> {
             ],
             // Media images (only for non-quote posts)
             SocialVideoPreview(text: widget.content),
+            PostHashtags(text: widget.content),
             if (!widget.isQuoteRepost && widget.mediaUrls.isNotEmpty) ...[
               const SizedBox(height: 12),
               _buildMediaSection(widget.mediaUrls),
@@ -1859,7 +1866,7 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                   : (userProfile['pseudo']?.toString() ??
                         userProfile['company_name']?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -2277,7 +2284,7 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,
@@ -6613,7 +6620,6 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
       nameParts.add(lastName.trim());
     }
     final displayName = companyName ?? nameParts.join(' ');
-    final ville = profile is Map ? profile['ville']?.toString() : null;
     final secteur = profile is Map
         ? profile['secteur_activite']?.toString()
         : null;
@@ -6728,6 +6734,16 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
           : SingleChildScrollView(
               child: Column(
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: PublicProfileBanner(
+                      profile: profile,
+                      avatarUrl: avatarUrl,
+                      name: displayName,
+                      isProfessional: true,
+                      onEdit: _isViewingOwnProfile ? () => editPublicProfileBanner(context, profile, _loadProfile) : null,
+                    ),
+                  ),
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -6736,10 +6752,10 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                           left: 16,
                           right: 16,
                           bottom: 10,
-                          top: 40,
+                          top: 0,
                         ),
                         padding: const EdgeInsets.only(
-                          top: 68,
+                          top: 12,
                           left: 30,
                           right: 20,
                           bottom: 20,
@@ -6757,29 +6773,27 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                         ),
                         child: Column(
                           children: [
-                            Text(
-                              displayName.isNotEmpty ? displayName : '—',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AdaptiveColors.foreground(
-                                  context,
-                                  Color(0xFF333333),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              children: [
+                                Text(
+                                  displayName.isNotEmpty ? displayName : '—',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: AdaptiveColors.foreground(context, const Color(0xFF333333)),
+                                  ),
                                 ),
-                              ),
+                                if (subscriptionStatus.isPremium) const PremiumSeal(size: 24),
+                              ],
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              ville != null && ville.trim().isNotEmpty
-                                  ? 'Ville : $ville'
-                                  : 'Ville : —',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AdaptiveColors.foreground(
-                                  context,
-                                  Colors.grey,
-                                ),
-                              ),
+                            ProfileLocationLine(
+                              isProfessional: true,
+                              profile: profile,
                             ),
                             const SizedBox(height: 4),
                             Row(
@@ -6855,79 +6869,9 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: subscriptionStatus.isPremium
-                                        ? AdaptiveColors.surface(
-                                            context,
-                                            const Color(0xFFEF8A40),
-                                          )
-                                        : AdaptiveColors.surface(
-                                            context,
-                                            const Color(0xFF607D8B),
-                                          ),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        subscriptionStatus.isPremium
-                                            ? Icons.workspace_premium
-                                            : Icons.person_outline,
-                                        color: AdaptiveColors.foreground(
-                                          context,
-                                          Colors.white,
-                                        ),
-                                        size: 13,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        subscriptionStatus.label,
-                                        style: TextStyle(
-                                          color: AdaptiveColors.foreground(
-                                            context,
-                                            Colors.white,
-                                          ),
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
                               ],
                             ),
                           ],
-                        ),
-                      ),
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AdaptiveColors.border(
-                                  context,
-                                  Color(0xFF2E9B5B),
-                                ),
-                                width: 2,
-                              ),
-                            ),
-                            child: ReklamAvatar(
-                              avatarUrl: avatarUrl,
-                              radius: 50,
-                              displayName: displayName,
-                            ),
-                          ),
                         ),
                       ),
                       Positioned(
@@ -7055,6 +6999,10 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                       ),
                     ],
                   ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text('${_profileResponse?['user']?['followers_count'] ?? 0} abonnés · ${_profileResponse?['user']?['following_count'] ?? 0} abonnements', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+                  ),
                   // Message and Suivre buttons - only show when viewing other users' profiles
                   if (!_isViewingOwnProfile)
                     Container(
@@ -7166,7 +7114,7 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                         context,
                         Colors.white,
                       ),
-                      unselectedLabelColor: AdaptiveColors.surface(
+                      unselectedLabelColor: AdaptiveColors.foreground(
                         context,
                         const Color(0xFF666666),
                       ),
@@ -7241,7 +7189,6 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
     final presentation = profile is Map
         ? profile['presentation']?.toString()
         : null;
-    final bannerUrl = profile is Map ? profile['banner_url']?.toString() : null;
     final gallery = profile is Map
         ? (profile['gallery'] as List<dynamic>? ?? [])
         : <dynamic>[];
@@ -7289,7 +7236,7 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Merged Banner + Presentation + Social Links Card
+          // Presentation and social links.
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
@@ -7305,14 +7252,13 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
             ),
             child:
                 _isViewingOwnProfile &&
-                    bannerUrl == null &&
                     (presentation?.trim().isEmpty ?? true)
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(10, 18, 10, 16),
                     child: Column(
                       children: [
                         Text(
-                          "Ajoutez une banniere et une presentation pour attirer plus de clients",
+                          'Ajoutez une présentation pour attirer plus de clients.',
                           textAlign: TextAlign.center,
                         ),
                         SizedBox(height: 10),
@@ -7332,8 +7278,7 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                     ),
                   )
                 : (!_isViewingOwnProfile &&
-                          (bannerUrl == null ||
-                              (presentation?.trim().isEmpty ?? true))
+                          (presentation?.trim().isEmpty ?? true)
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(10, 18, 10, 16),
                           child: Column(
@@ -7348,26 +7293,6 @@ class _ProPublicViewScreenState extends State<ProPublicViewScreen>
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Banner Image
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 16, 10, 0),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: bannerUrl != null && bannerUrl.isNotEmpty
-                                    ? Image.network(
-                                        buildImageUrl(bannerUrl),
-                                        width: double.infinity,
-                                        height: 150,
-                                        fit: BoxFit.cover,
-                                        errorBuilder:
-                                            (context, error, stackTrace) {
-                                              return const SizedBox.shrink();
-                                            },
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                            ),
-
                             // Presentation Section
                             if (presentation?.trim().isNotEmpty == true) ...[
                               Padding(

@@ -41,6 +41,13 @@ class SubscriptionService {
     return response;
   }
 
+  /// Returns the server's monthly quotas when the feature is enabled.
+  Future<Map<String, dynamic>?> getPublicationQuotas() async {
+    final response = await getCurrentSubscription();
+    final quotas = response['publication_quotas'];
+    return quotas is Map ? Map<String, dynamic>.from(quotas) : null;
+  }
+
   /// POST /api/subscriptions/cancel
   Future<Map<String, dynamic>> cancelSubscription() async {
     final response = await _api.authenticatedPost('/subscriptions/cancel');

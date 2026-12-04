@@ -34,7 +34,11 @@ void main() {
     final api = RecordingApi();
     final id = await ReelService(api: api).publish(caption: 'Ma vidéo', videoLink: 'https://youtu.be/FODbuCKSKNU', visibility: 'friends');
     expect(id, '42');
-    expect(api.published, {'content': 'Ma vidéo\n\nhttps://www.youtube.com/watch?v=FODbuCKSKNU', 'visibility': 'friends'});
+    expect(api.published, {
+      'content': 'Ma vidéo\n\nhttps://www.youtube.com/watch?v=FODbuCKSKNU',
+      'visibility': 'friends',
+      'publication_kind': 'reel',
+    });
     expect(api.uploads, 0);
   });
   test('unsupported or conflicting sources do not create a post', () async {

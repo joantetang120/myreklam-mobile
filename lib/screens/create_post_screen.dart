@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:myreklam/utils/gallery_picker.dart';
+import 'package:myreklam/widgets/publication_quota_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:myreklam/config/api_config.dart';
@@ -253,7 +254,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       } else {
         final response = await ApiClient().authenticatedPost(
           '/posts',
-          body: body,
+          body: {...body, 'publication_kind': 'post'},
         );
         postId = response['data']?['id']?.toString();
         if (_selectedMediaFiles.isNotEmpty) {
@@ -463,6 +464,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!_isEditMode) const PublicationQuotaNotice('post'),
               // Header row: avatar + visibility + publish button
               Row(
                 children: [

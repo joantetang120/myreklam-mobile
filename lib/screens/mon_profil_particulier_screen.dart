@@ -2,6 +2,8 @@ import 'package:myreklam/theme/app_theme.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:myreklam/widgets/profile_city_fields.dart';
+import 'package:myreklam/widgets/profile_banner_editor.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:myreklam/config/api_config.dart';
 import 'package:myreklam/widgets/app_layout.dart';
@@ -41,6 +43,8 @@ class _MonProfilParticulierScreenState extends State<MonProfilParticulierScreen>
   final TextEditingController _pseudoController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _postalCodeController = TextEditingController();
   final TextEditingController _presentationController = TextEditingController();
   final TextEditingController _jobController = TextEditingController();
   final TextEditingController _studyController = TextEditingController();
@@ -73,6 +77,8 @@ class _MonProfilParticulierScreenState extends State<MonProfilParticulierScreen>
 
   bool _showEmailPublic = false;
   bool _showPhonePublic = false;
+  bool _showCityPublic = true;
+  String? _bannerUrl;
 
   // Gallery state
   List<String> _gallery = [];
@@ -181,6 +187,12 @@ class _MonProfilParticulierScreenState extends State<MonProfilParticulierScreen>
           _pseudoController.text = _originalPseudo ?? '';
           _emailController.text = user != null ? (user['email'] ?? '') : '';
           _phoneController.text = profile['phone']?.toString() ?? '';
+          _cityController.text = profile['ville']?.toString() ?? '';
+          _postalCodeController.text = profile['code_postal']?.toString() ?? '';
+          _bannerUrl = profile['banner_url']?.toString();
+          _showCityPublic =
+              profile['show_city_public'] != false &&
+              profile['show_city_public'] != 0;
           _presentationController.text = profile['bio'] ?? '';
           _jobController.text = profile['job_title']?.toString() ?? '';
           _studyController.text = profile['study_program']?.toString() ?? '';
@@ -245,6 +257,13 @@ class _MonProfilParticulierScreenState extends State<MonProfilParticulierScreen>
         'career_statuses': _careerStatuses,
         'show_email_public': _showEmailPublic ? 1 : 0,
         'show_phone_public': _showPhonePublic ? 1 : 0,
+        'ville': _cityController.text.trim().isEmpty
+            ? null
+            : _cityController.text.trim(),
+        'code_postal': _postalCodeController.text.trim().isEmpty
+            ? null
+            : _postalCodeController.text.trim(),
+        'show_city_public': _showCityPublic,
         'social_links': {
           for (final entry in _extraSocialControllers.entries)
             entry.key: normalizeSocialUrl(entry.key, entry.value.text),
@@ -356,6 +375,8 @@ class _MonProfilParticulierScreenState extends State<MonProfilParticulierScreen>
     _pseudoController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _cityController.dispose();
+    _postalCodeController.dispose();
     _presentationController.dispose();
     _jobController.dispose();
     _studyController.dispose();
@@ -560,6 +581,19 @@ class _MonProfilParticulierScreenState extends State<MonProfilParticulierScreen>
               setState(() => _showPhonePublic = val!);
             },
           ),
+          const SizedBox(height: 16),
+          ProfileCityFields(
+            city: _cityController,
+            postalCode: _postalCodeController,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Afficher ma ville et mon code postal sur mon profil',
+            ),
+            value: _showCityPublic,
+            onChanged: (value) => setState(() => _showCityPublic = value),
+          ),
           const SizedBox(height: 24),
           _buildSectionHeader(
             Icons.work_outline,
@@ -639,6 +673,10 @@ class _MonProfilParticulierScreenState extends State<MonProfilParticulierScreen>
             controller: _presentationController,
             hint: 'Décrivez-vous en quelques mots...',
           ),
+          const SizedBox(height: 24),
+          _buildSectionHeader(Icons.image_outlined, 'Bannière'),
+          const SizedBox(height: 12),
+          ProfileBannerEditor(banner: _bannerUrl),
           const SizedBox(height: 24),
           _buildSectionHeader(Icons.photo_library_outlined, 'Galerie'),
           const SizedBox(height: 16),

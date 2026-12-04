@@ -1,3 +1,4 @@
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:convert';
 
@@ -641,7 +642,7 @@ class _ProFavorisScreenState extends State<ProFavorisScreen> {
                         ),
                         const SizedBox(width: 15),
                         CategoriesIcon(
-                          title: "Offre d'emploi",
+                          title: "Offres d’emploi",
                           iconColor: AdaptiveColors.foreground(
                             context,
                             Colors.lightBlueAccent,
@@ -683,7 +684,7 @@ class _ProFavorisScreenState extends State<ProFavorisScreen> {
                           ).withValues(alpha: 0.5),
                           icon: Icons.event_outlined,
                           onTap: () =>
-                              setState(() => selectedCategory = 'Evenements'),
+                              setState(() => selectedCategory = 'Événements'),
                         ),
                         const SizedBox(width: 15),
                         CategoriesIcon(
@@ -717,11 +718,11 @@ class _ProFavorisScreenState extends State<ProFavorisScreen> {
 
   Widget _buildContent() {
     if (selectedCategory == 'Bons plans') return _buildFavorisBonPlansList();
-    if (selectedCategory == "Offre d'emploi") {
+    if (selectedCategory == "Offres d’emploi") {
       return _buildFavorisJobOffersList();
     }
     if (selectedCategory == 'Formations') return _buildFavorisTrainingsList();
-    if (selectedCategory == 'Evenements') return _buildFavorisEventsList();
+    if (selectedCategory == 'Événements') return _buildFavorisEventsList();
     if (selectedCategory == 'Demandes') return _buildFavorisDemandesList();
     return _buildEmptyState('Bientôt disponible pour cette catégorie');
   }
@@ -1349,7 +1350,7 @@ class _ProFavorisScreenState extends State<ProFavorisScreen> {
                   : (userProfile['pseudo']?.toString() ??
                         userProfile['company_name']?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -1778,7 +1779,7 @@ class _ProFavorisScreenState extends State<ProFavorisScreen> {
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,
@@ -2855,7 +2856,7 @@ class _ProFavorisScreenState extends State<ProFavorisScreen> {
       return _buildEmptyState(
         _searchQuery.isNotEmpty
             ? 'Aucune offre trouvée pour "$_searchQuery"'
-            : "Aucun favoris sur les offre d'emploi",
+            : "Aucune offre d’emploi en favori",
       );
     }
     return Column(children: items.map((jo) => _buildJobOfferCard(jo)).toList());

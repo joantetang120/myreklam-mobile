@@ -57,6 +57,10 @@ class AuthService {
     final response = await _api.post(
       '/auth/login',
       body: {'email': email, 'password': password},
+      headers: {
+        if (Platform.isIOS) 'X-Platform': 'ios',
+        if (Platform.isAndroid) 'X-Platform': 'android',
+      },
     );
 
     if (response['token'] != null) {

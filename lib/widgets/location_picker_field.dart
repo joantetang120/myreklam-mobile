@@ -9,6 +9,7 @@ class LocationPickerField extends StatefulWidget {
   final ValueChanged<LocationData?> onLocationSelected;
   final String label;
   final String? helperText;
+  final bool municipalityOnly;
 
   const LocationPickerField({
     super.key,
@@ -16,6 +17,7 @@ class LocationPickerField extends StatefulWidget {
     required this.onLocationSelected,
     this.label = 'Localisation',
     this.helperText,
+    this.municipalityOnly = false,
   });
 
   @override
@@ -85,7 +87,10 @@ class _LocationPickerFieldState extends State<LocationPickerField> {
     });
 
     try {
-      final results = await LocationService.searchPlaces(query);
+      final results = await LocationService.searchPlaces(
+        query,
+        municipalityOnly: widget.municipalityOnly,
+      );
 
       if (!mounted) return;
 

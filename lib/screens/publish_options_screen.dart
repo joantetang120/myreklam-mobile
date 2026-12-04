@@ -1,7 +1,9 @@
 import 'package:myreklam/theme/app_theme.dart';
+import 'package:myreklam/widgets/publication_quota_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:myreklam/models/delegation.dart';
 import 'package:myreklam/services/delegation_manager.dart';
+import 'package:myreklam/services/subscription_service.dart';
 import 'package:myreklam/screens/creer_demande_screen.dart';
 import 'package:myreklam/screens/creer_evenement_screen.dart';
 import 'package:myreklam/screens/creer_formation_screen.dart';
@@ -25,16 +27,40 @@ class PublishOptionsScreen extends StatefulWidget {
 class _PublishOptionsScreenState extends State<PublishOptionsScreen> {
   final UserSession _userSession = UserSession();
 
-  void _navigateIfAllowed(BuildContext context, Widget screen) {
-    if (_userSession.isPro &&
-        !SubscriptionHelper.canAccessFeature(ProFeature.postAnnouncement)) {
-      SubscriptionHelper.showPremiumRequiredDialog(
-        context,
-        featureName: 'Publication d\'annonces',
-      );
-      return;
+  bool _checkingAccess = false;
+  int _quotaRevision = 0;
+
+  Future<void> _navigateIfAllowed(BuildContext context, Widget screen) async {
+    if (_checkingAccess) return;
+    _checkingAccess = true;
+    try {
+      if (_userSession.isPro) {
+        final quotas = await SubscriptionService().getPublicationQuotas();
+        if (!context.mounted) return;
+        final remaining = quotas?['categories']?['announcement']?['remaining'];
+        final denied = quotas == null
+            ? !SubscriptionHelper.canAccessFeature(ProFeature.postAnnouncement)
+            : quotas['limited'] == true && remaining == 0;
+        if (denied) {
+          setState(() => _quotaRevision++);
+          SubscriptionHelper.showPremiumRequiredDialog(
+            context,
+            featureName: quotas == null ? "Publication d’annonces" : "Une annonce supplémentaire ce mois-ci",
+          );
+          return;
+        }
+      }
+      await Navigator.push(context, MaterialPageRoute(builder: (context) => screen));
+      if (mounted) setState(() => _quotaRevision++);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Impossible de vérifier vos droits de publication. Réessayez dans un instant.'),
+        ));
+      }
+    } finally {
+      _checkingAccess = false;
     }
-    Navigator.push(context, MaterialPageRoute(builder: (context) => screen));
   }
 
   Widget _buildNotifBubble(BuildContext context) {
@@ -260,6 +286,8 @@ class _PublishOptionsScreenState extends State<PublishOptionsScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (DelegationManager.instance.can(DelegationPermission.announcements))
+                  PublicationQuotaNotice('announcement', key: ValueKey(_quotaRevision)),
                 if (!DelegationManager.instance.can(
                   DelegationPermission.announcements,
                 ))

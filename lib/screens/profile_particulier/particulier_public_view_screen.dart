@@ -1,3 +1,5 @@
+import 'package:myreklam/widgets/post_hashtags.dart';
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:myreklam/utils/profile_occupation.dart';
 import 'dart:async';
@@ -5,6 +7,9 @@ import 'package:myreklam/widgets/additional_social_links.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:myreklam/widgets/profile_location_line.dart';
+import 'package:myreklam/widgets/public_profile_banner.dart';
+import 'package:myreklam/widgets/profile_banner_editor.dart';
 import 'package:myreklam/widgets/social_video_preview.dart';
 import 'package:myreklam/constants/demande_natures.dart';
 import 'package:myreklam/constants/demande_types.dart';
@@ -470,6 +475,7 @@ class _PostCardWidgetState extends State<_PostCardWidget> {
             ],
             // Media images (only for non-quote posts)
             SocialVideoPreview(text: widget.content),
+            PostHashtags(text: widget.content),
             if (!widget.isQuoteRepost && widget.mediaUrls.isNotEmpty) ...[
               const SizedBox(height: 12),
               _buildMediaSection(widget.mediaUrls),
@@ -1946,6 +1952,16 @@ class _ParticulierPublicViewScreenState
               child: Column(
                 children: [
                   // Profile Header Card
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: PublicProfileBanner(
+                      profile: profile,
+                      avatarUrl: avatarUrl,
+                      name: displayName,
+                      isProfessional: false,
+                      onEdit: _isViewingOwnProfile ? () => editPublicProfileBanner(context, profile, _loadProfile) : null,
+                    ),
+                  ),
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -1954,10 +1970,10 @@ class _ParticulierPublicViewScreenState
                           left: 16,
                           right: 16,
                           bottom: 16,
-                          top: 40,
+                          top: 0,
                         ),
                         padding: const EdgeInsets.only(
-                          top: 68,
+                          top: 12,
                           left: 30,
                           right: 20,
                           bottom: 20,
@@ -1986,6 +2002,8 @@ class _ParticulierPublicViewScreenState
                                 ),
                               ),
                             ),
+                            const SizedBox(height: 4),
+                            ProfileLocationLine(isProfessional: false, profile: profile),
                             if (_employmentLine(profile) != null) ...[
                               const SizedBox(height: 4),
                               Row(
@@ -2080,31 +2098,6 @@ class _ParticulierPublicViewScreenState
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      // Avatar
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AdaptiveColors.border(
-                                  context,
-                                  const Color(0xFF3AAE5E),
-                                ),
-                                width: 2,
-                              ),
-                            ),
-                            child: ReklamAvatar(
-                              avatarUrl: avatarUrl,
-                              radius: 50,
-                              displayName: displayName,
-                            ),
-                          ),
                         ),
                       ),
                       // Social links on the left
@@ -2282,7 +2275,7 @@ class _ParticulierPublicViewScreenState
                         context,
                         Colors.white,
                       ),
-                      unselectedLabelColor: AdaptiveColors.surface(
+                      unselectedLabelColor: AdaptiveColors.foreground(
                         context,
                         const Color(0xFF666666),
                       ),
@@ -3864,7 +3857,7 @@ class _ParticulierPublicViewScreenState
                   : (userProfile['pseudo']?.toString() ??
                         userProfile['company_name']?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -4282,7 +4275,7 @@ class _ParticulierPublicViewScreenState
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,

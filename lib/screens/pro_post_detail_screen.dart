@@ -1,3 +1,4 @@
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:myreklam/models/delegation.dart';
@@ -1171,7 +1172,7 @@ class _ProPostDetailScreenState extends State<ProPostDetailScreen> {
                                 as Map<String, dynamic>?)?['company_name']
                             ?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -1591,7 +1592,7 @@ class _ProPostDetailScreenState extends State<ProPostDetailScreen> {
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,
@@ -4459,7 +4460,7 @@ class _ProPostDetailScreenState extends State<ProPostDetailScreen> {
     }
     final avatarUrl = ApiConfig.resolveMediaUrl(rawAvatarUrl);
 
-    final body = comment['body'] ?? '';
+    final body = readableMentions((comment['body'] ?? '').toString());
     final createdAt = comment['created_at'];
     String timeAgo = 'Il y a un moment';
     if (createdAt != null) {
@@ -4880,7 +4881,7 @@ class _ProPostDetailScreenState extends State<ProPostDetailScreen> {
               }
               final avatarUrl = ApiConfig.resolveMediaUrl(rawAvatarUrl);
 
-              final body = comment['body'] ?? '';
+              final body = readableMentions((comment['body'] ?? '').toString());
               final createdAt = comment['created_at'];
               String timeAgo = 'Il y a un moment';
               if (createdAt != null) {
@@ -5202,7 +5203,7 @@ class _ProPostDetailScreenState extends State<ProPostDetailScreen> {
                           Expanded(
                             child: TextField(
                               controller: commentCtrl,
-                              decoration: InputDecoration(
+                              decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                 hintText: replyingToId != null
                                     ? 'Répondre à $replyingToName...'
                                     : 'Ajouter un commentaire...',

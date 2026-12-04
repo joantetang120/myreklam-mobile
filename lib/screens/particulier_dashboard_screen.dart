@@ -1,3 +1,5 @@
+import 'package:myreklam/widgets/post_hashtags.dart';
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:myreklam/widgets/social_video_preview.dart';
@@ -20,7 +22,6 @@ import 'package:myreklam/widgets/formation_card.dart';
 import 'package:myreklam/widgets/report_reason_dialog.dart';
 import 'package:myreklam/widgets/welcome_bonus_popup.dart';
 import 'package:myreklam/widgets/likers_modal.dart';
-import 'package:myreklam/widgets/bon_plan_carousel.dart';
 import 'package:myreklam/widgets/feed_photo_gallery.dart';
 import 'package:myreklam/screens/job_detail_screen.dart';
 import 'package:myreklam/screens/training_detail_screen.dart';
@@ -478,6 +479,24 @@ class _CarouselMediaItemWidget extends StatelessWidget {
   }
 }
 
+void _openImagePreview(BuildContext context, List<String> urls, int initialIndex) {
+  if (!GuestAccess.ensureAuthenticated(
+    context,
+    featureName: 'voir le detail des medias',
+  )) {
+    return;
+  }
+
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (context) => ImagePreviewScreen(
+        imageUrls: urls,
+        initialIndex: initialIndex,
+      ),
+    ),
+  );
+}
+
 class ParticulierDashboardScreen extends StatefulWidget {
   const ParticulierDashboardScreen({super.key});
 
@@ -921,6 +940,7 @@ class _PostCardWidgetState extends State<_PostCardWidget> {
             ],
             // Quote repost: show repost_content then embedded original post
             SocialVideoPreview(text: widget.content),
+            PostHashtags(text: widget.content),
             if (widget.isQuoteRepost) ...[
               if (mainContent.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -1063,26 +1083,6 @@ class _PostCardWidgetState extends State<_PostCardWidget> {
 
     // Multiple images/videos - show grid
     return SizedBox(height: 300, child: _buildMediaGrid(urls));
-  }
-
-  void _openImagePreview(
-    BuildContext context,
-    List<String> urls,
-    int initialIndex,
-  ) {
-    if (!GuestAccess.ensureAuthenticated(
-      context,
-      featureName: 'voir le detail des medias',
-    )) {
-      return;
-    }
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) =>
-            ImagePreviewScreen(imageUrls: urls, initialIndex: initialIndex),
-      ),
-    );
   }
 
   Widget _buildMediaGrid(List<String> urls) {
@@ -2360,7 +2360,11 @@ class _ParticulierDashboardScreenState extends State<ParticulierDashboardScreen>
                 children: [
                   // Image carousel at top
                   if (imageUrls.isNotEmpty)
-                    _buildBonPlanImageCarousel(imageUrls),
+                    FeedPhotoGallery(
+                      key: ValueKey(imageUrls.join('|')),
+                      urls: imageUrls,
+                      onOpen: (index) => _openImagePreview(context, imageUrls, index),
+                    ),
 
                   // Title
                   Padding(
@@ -2732,45 +2736,6 @@ class _ParticulierDashboardScreenState extends State<ParticulierDashboardScreen>
                 ),
               ),
             ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildBonPlanImageCarousel(List<String> urls) {
-    if (urls.length == 1) {
-      return _buildBonPlanImage(urls.first);
-    }
-
-    return BonPlanCarousel(urls: urls);
-  }
-
-  Widget _buildBonPlanImage(String url) {
-    return Image.network(
-      url,
-      width: double.infinity,
-      height: 220,
-      fit: BoxFit.cover,
-      loadingBuilder: (context, child, loadingProgress) {
-        if (loadingProgress == null) return child;
-        return Container(
-          height: 220,
-          color: AdaptiveColors.surface(context, Colors.grey[100]),
-          child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        );
-      },
-      errorBuilder: (_, error, ___) {
-        debugPrint('Image load error: $error');
-        return Container(
-          height: 220,
-          color: AdaptiveColors.surface(context, Colors.grey[200]),
-          child: Center(
-            child: Icon(
-              Icons.image_not_supported,
-              color: AdaptiveColors.foreground(context, Colors.grey),
-              size: 48,
-            ),
           ),
         );
       },
@@ -5458,7 +5423,7 @@ class _ParticulierDashboardScreenState extends State<ParticulierDashboardScreen>
                                 as Map<String, dynamic>?)?['company_name']
                             ?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -5878,7 +5843,7 @@ class _ParticulierDashboardScreenState extends State<ParticulierDashboardScreen>
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,
@@ -7662,7 +7627,7 @@ class _ParticulierDashboardScreenState extends State<ParticulierDashboardScreen>
                           ),
                           const SizedBox(width: 15),
                           CategoriesIcon(
-                            title: "Offre d'emploi",
+                            title: "Offres d’emploi",
                             iconColor: AdaptiveColors.foreground(
                               context,
                               Colors.lightBlueAccent,

@@ -1152,7 +1152,7 @@ class _ProfileProScreenState extends State<ProfileProScreen> {
                                 child: Text(
                                   _isLoggingOut
                                       ? 'Déconnexion...'
-                                      : 'Deconnexion',
+                                      : 'Déconnexion',
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w500,

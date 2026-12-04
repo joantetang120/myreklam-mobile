@@ -1,6 +1,7 @@
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:typed_data';
 
+import 'package:myreklam/widgets/publication_quota_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -160,6 +161,7 @@ class _AddStoryScreenState extends State<AddStoryScreen>
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const PublicationQuotaNotice('story'),
           // _buildStoryModes(),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),

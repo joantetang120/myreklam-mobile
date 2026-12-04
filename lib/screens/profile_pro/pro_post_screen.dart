@@ -1,3 +1,5 @@
+import 'package:myreklam/widgets/post_hashtags.dart';
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:async';
 import 'dart:typed_data';
@@ -788,6 +790,7 @@ class _PostCardWidgetState extends State<_PostCardWidget> {
             ],
             // Media images (only for non-quote posts)
             SocialVideoPreview(text: widget.content),
+            PostHashtags(text: widget.content),
             if (!widget.isQuoteRepost && widget.mediaUrls.isNotEmpty) ...[
               const SizedBox(height: 12),
               _buildMediaSection(widget.mediaUrls),
@@ -2282,7 +2285,7 @@ class _ProPostScreenState extends State<ProPostScreen>
                   : (userProfile['pseudo']?.toString() ??
                         userProfile['company_name']?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -2711,7 +2714,7 @@ class _ProPostScreenState extends State<ProPostScreen>
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,

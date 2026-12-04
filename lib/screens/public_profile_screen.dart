@@ -1,5 +1,9 @@
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:myreklam/widgets/premium_seal.dart';
+import 'package:myreklam/utils/professional_subscription_status.dart';
+import 'package:myreklam/widgets/profile_location_line.dart';
+import 'package:myreklam/widgets/public_profile_banner.dart';
 import 'package:myreklam/services/share_service.dart';
 import 'package:myreklam/config/api_config.dart';
 import 'package:myreklam/constants/demande_natures.dart';
@@ -11,7 +15,6 @@ import 'package:myreklam/services/profile_service.dart';
 import 'package:myreklam/utils/user_session.dart';
 import 'package:myreklam/utils/blocked_users_manager.dart';
 import 'package:myreklam/widgets/post_content_card.dart';
-import 'package:myreklam/widgets/reklam_avatar.dart';
 import 'package:myreklam/widgets/likers_modal.dart';
 
 class PublicProfileScreen extends StatefulWidget {
@@ -44,6 +47,20 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   Map<String, dynamic>? _userData;
   String _selectedTab = 'Présentation';
   bool _isFollowing = false;
+
+  String get _presentation {
+    final pro = _userData?['pro_profile'];
+    final particulier = _userData?['particulier_profile'];
+    for (final value in [
+      if (pro is Map) pro['presentation'],
+      if (particulier is Map) particulier['bio'],
+      _userData?['bio'],
+      _userData?['presentation'],
+    ]) {
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return 'Aucune présentation disponible.';
+  }
 
   // Annonces state
   String _selectedAnnonceFilter = 'Tout';
@@ -82,12 +99,28 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       if (targetId == null) {
         // Fallback to current user if no ID provided
         final response = await _profileService.getProfile();
+        if (!mounted) return;
         setState(() {
-          _userData = response['user'] ?? response;
+          final user = Map<String, dynamic>.from(response['user'] as Map);
+          final profile = response['profile'];
+          if (profile is Map) {
+            final displayed = Map<String, dynamic>.from(profile);
+            if (user['account_type'] == 'pro') {
+              user['pro_profile'] = displayed;
+            } else {
+              if (displayed['show_city_public'] == false) {
+                displayed.remove('ville');
+                displayed.remove('code_postal');
+              }
+              user['particulier_profile'] = displayed;
+            }
+          }
+          _userData = user;
           _isLoading = false;
         });
       } else {
         final response = await _profileService.getUserProfile(targetId);
+        if (!mounted) return;
         setState(() {
           _userData = response['user'] ?? response;
           _isFollowing = response['is_following'] ?? false;
@@ -474,6 +507,10 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         ? 'Professionnel'
         : 'Particulier';
     final particular = _userData?['particulier_profile'];
+    final professional = _userData?['pro_profile'];
+    final location = accountType == 'Professionnel' ? professional : particular;
+    final premium = accountType == 'Professionnel' &&
+        resolveProfessionalSubscriptionStatus(_userData).isPremium;
     final student =
         particular is Map &&
         (particular['career_statuses'] as List? ?? []).contains('student');
@@ -599,12 +636,16 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
         child: Column(
           children: [
             // Header Section
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: PublicProfileBanner(profile: location, avatarUrl: avatar, name: displayName, isProfessional: accountType == 'Professionnel'),
+            ),
             Stack(
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  margin: const EdgeInsets.fromLTRB(16, 40, 16, 16),
-                  padding: const EdgeInsets.fromLTRB(20, 60, 20, 20),
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                   decoration: BoxDecoration(
                     color: AdaptiveColors.surface(context, Colors.white),
                     borderRadius: BorderRadius.circular(16),
@@ -618,26 +659,19 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   ),
                   child: Column(
                     children: [
-                      Text(
-                        displayName,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        children: [
+                          Text(displayName, textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                          if (premium) const PremiumSeal(size: 24),
+                        ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        studies.isNotEmpty
-                            ? 'Étudiant · $studies'
-                            : accountType,
-                        style: TextStyle(
-                          color: AdaptiveColors.foreground(
-                            context,
-                            Colors.grey[600],
-                          ),
-                          fontSize: 13,
-                        ),
-                      ),
+                      ProfileLocationLine(isProfessional: accountType == 'Professionnel', profile: location),
+                      if (studies.isNotEmpty) Text('Étudiant · $studies'),
                       const SizedBox(height: 12),
 
                       // Stats Row: Posts, Followers, Following
@@ -815,32 +849,6 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   ),
                 ),
 
-                // Avatar
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: AdaptiveColors.surface(
-                          context,
-                          Color(0xFF2E9B5B),
-                        ),
-                        shape: BoxShape.circle,
-                      ),
-                      child: ReklamAvatar(
-                        avatarUrl: avatar,
-                        displayName: displayName,
-                        radius: 45,
-                        accountType: _userData?['pro_profile'] != null
-                            ? 'pro'
-                            : 'particulier',
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
 
@@ -881,7 +889,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             color: isSelected
-                ? AdaptiveColors.surface(context, const Color(0xFFEF8A40))
+                ? const Color(0xFFEF8A40)
                 : AdaptiveColors.surface(context, Colors.transparent),
             borderRadius: BorderRadius.circular(8),
           ),
@@ -925,7 +933,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                _userData?['bio'] ?? 'Aucune présentation disponible.',
+                _presentation,
                 style: TextStyle(
                   color: AdaptiveColors.foreground(context, Colors.grey[700]),
                   height: 1.5,

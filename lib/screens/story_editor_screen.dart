@@ -42,6 +42,7 @@ class StoryEditorScreen extends StatefulWidget {
 }
 
 class _StoryEditorScreenState extends State<StoryEditorScreen> {
+  bool _publicPreview = false;
   final TextEditingController _captionController = TextEditingController();
   final StoryService _storyService = StoryService();
   bool _isUploading = false;
@@ -1273,6 +1274,11 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    SwitchListTile(
+                      title: const Text('Autoriser un aperçu public par lien', style: TextStyle(color: Colors.white)),
+                      value: _publicPreview,
+                      onChanged: (value) => setState(() => _publicPreview = value),
+                    ),
                     if (_showMentions) _buildMentionSuggestions(),
                     TextField(
                       maxLength: 300,
@@ -1381,6 +1387,7 @@ class _StoryEditorScreenState extends State<StoryEditorScreen> {
                                     final story = await _storyService.uploadStory(
                                       mediaBytes: mediaBytes,
                                       fileName: title,
+                                      publicPreview: _publicPreview,
                                       caption: _captionController.text.trim(),
                                       overlayText: _overlayText.isNotEmpty
                                           ? _overlayText

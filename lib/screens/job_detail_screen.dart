@@ -1,3 +1,4 @@
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -716,7 +717,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     }
     final avatarUrl = ApiConfig.resolveMediaUrl(rawAvatarUrl);
 
-    final body = (comment['body'] ?? '').toString();
+    final body = readableMentions((comment['body'] ?? '').toString());
     final createdAt = comment['created_at'];
     String timeAgo = 'Il y a un moment';
     if (createdAt != null) {
@@ -1578,7 +1579,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                                 as Map<String, dynamic>?)?['company_name']
                             ?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -1998,7 +1999,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,

@@ -1,3 +1,5 @@
+import 'package:myreklam/utils/owned_announcement_status.dart';
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -508,59 +510,14 @@ class _ProAnnoncesScreenState extends State<ProAnnoncesScreen> {
       _demandes.length +
       _trainings.length;
 
-  int get _activeCount {
-    final activeBp = _bonPlans
-        .where(
-          (bp) => bp['status'] == 'published' || bp['status'] == 'PUBLISHED',
-        )
-        .length;
-    final activeJo = _jobOffers
-        .where(
-          (jo) => jo['status'] == 'PUBLISHED' || jo['status'] == 'published',
-        )
-        .length;
-    final activeEvents = _events
-        .where(
-          (ev) => (ev['status'] ?? '').toString().toUpperCase() == 'PUBLISHED',
-        )
-        .length;
-    final activeDemandes = _demandes
-        .where(
-          (d) => (d['status'] ?? '').toString().toUpperCase() == 'PUBLISHED',
-        )
-        .length;
-    return activeBp + activeJo + activeEvents + activeDemandes;
-  }
+  Iterable<Map<String, dynamic>> get _allAnnouncements =>
+      [_bonPlans, _jobOffers, _trainings, _events, _demandes].expand((items) => items);
 
-  int get _expiredCount {
-    final expBp = _bonPlans
-        .where(
-          (bp) =>
-              bp['status'] == 'rejected' ||
-              bp['status'] == 'REJECTED' ||
-              bp['status'] == 'ARCHIVED' ||
-              bp['status'] == 'archived',
-        )
-        .length;
-    final expJo = _jobOffers
-        .where(
-          (jo) =>
-              jo['status'] == 'REJECTED' ||
-              jo['status'] == 'rejected' ||
-              jo['status'] == 'ARCHIVED' ||
-              jo['status'] == 'archived',
-        )
-        .length;
-    final expEvents = _events.where((ev) {
-      final status = (ev['status'] ?? '').toString().toUpperCase();
-      return status == 'REJECTED' || status == 'ARCHIVED';
-    }).length;
-    final expDemandes = _demandes.where((d) {
-      final status = (d['status'] ?? '').toString().toUpperCase();
-      return status == 'REJECTED' || status == 'ARCHIVED';
-    }).length;
-    return expBp + expJo + expEvents + expDemandes;
-  }
+  int get _activeCount => _allAnnouncements.where(
+      (item) => ownedAnnouncementStatus(item) == OwnedAnnouncementStatus.published).length;
+
+  int get _expiredCount => _allAnnouncements.where(
+      (item) => ownedAnnouncementStatus(item) == OwnedAnnouncementStatus.expired).length;
 
   Future<void> _navigateToBonPlanDetail(Map<String, dynamic> bp) async {
     final bonPlanId = bp['id']?.toString();
@@ -992,7 +949,7 @@ class _ProAnnoncesScreenState extends State<ProAnnoncesScreen> {
                           ),
                           const SizedBox(width: 15),
                           CategoriesIcon(
-                            title: "Offre d'emploi",
+                            title: "Offres d’emploi",
                             iconColor: AdaptiveColors.foreground(
                               context,
                               Colors.lightBlueAccent,
@@ -1003,7 +960,7 @@ class _ProAnnoncesScreenState extends State<ProAnnoncesScreen> {
                             ).withValues(alpha: 0.2),
                             iconAsset: 'assets/images/offres.png',
                             onTap: () => setState(
-                              () => selectedCategory = "Offre d'emploi",
+                              () => selectedCategory = "Offres d’emploi",
                             ),
                           ),
                           const SizedBox(width: 15),
@@ -1069,7 +1026,7 @@ class _ProAnnoncesScreenState extends State<ProAnnoncesScreen> {
 
   Widget _buildContent() {
     if (selectedCategory == 'Bons plans') return _buildBonPlansList();
-    if (selectedCategory == "Offre d'emploi") return _buildJobOffersList();
+    if (selectedCategory == "Offres d’emploi") return _buildJobOffersList();
     if (selectedCategory == 'Formations') return _buildTrainingsList();
     if (selectedCategory == 'Événement') return _buildEventsList();
     if (selectedCategory == 'Demandes') return _buildDemandesList();
@@ -2351,6 +2308,7 @@ class _ProAnnoncesScreenState extends State<ProAnnoncesScreen> {
         }
 
         return EvenementCard(
+      isExpired: ownedAnnouncementStatus(event) == OwnedAnnouncementStatus.expired,
           profileImage: profileImage,
           username: ownerName,
           userType: user?['account_type']?.toString() ?? 'particulier',
@@ -4099,7 +4057,7 @@ class _ProAnnoncesScreenState extends State<ProAnnoncesScreen> {
                   : (userProfile['pseudo']?.toString() ??
                         userProfile['company_name']?.toString() ??
                         email.split('@').first);
-              final body = comment['body']?.toString() ?? '';
+              final body = readableMentions(comment['body']?.toString() ?? '');
               final createdAt = comment['created_at']?.toString();
               final likes = _asInt(comment['likes_count']);
               final userReaction = comment['user_reaction']?.toString();
@@ -4528,7 +4486,7 @@ class _ProAnnoncesScreenState extends State<ProAnnoncesScreen> {
                               ),
                               child: TextField(
                                 controller: commentCtrl,
-                                decoration: InputDecoration(
+                                decoration: InputDecoration(suffixIcon: MentionPickerButton(controller: commentCtrl),
                                   isCollapsed: true,
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 10,

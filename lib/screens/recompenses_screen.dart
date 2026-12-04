@@ -1,3 +1,4 @@
+import 'package:url_launcher/url_launcher.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:myreklam/constants/reward_action_labels.dart';
@@ -23,13 +24,14 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
   bool _isLoadingEarnings = true;
   bool _isConverting = false;
   double _currentMys = 0;
+  Map<String, dynamic>? _ambassadorStatus;
 
   // Level thresholds
-  static const int SILVER_MIN = 0;
-  static const int SILVER_MAX = 50;
-  static const int GOLD_MIN = 51;
-  static const int GOLD_MAX = 200;
-  static const int PLATINUM_MIN = 201;
+  static const int silverMin = 0;
+  static const int silverMax = 50;
+  static const int goldMin = 51;
+  static const int goldMax = 200;
+  static const int platinumMin = 201;
 
   // Calculate current level based on My's count
   Map<String, dynamic> _calculateLevel(double mys) {
@@ -40,25 +42,28 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
     int nextLevelMin;
     String nextLevel;
 
-    if (mys <= SILVER_MAX) {
+    final serverStatus = _ambassadorStatus;
+    final serverLevel = serverStatus?['level'];
+    if (serverLevel == 'Silver' || (serverLevel == null && mys < goldMin)) {
       level = 'Silver';
       color = AdaptiveColors.foreground(context, Colors.grey[400]!);
-      currentMin = SILVER_MIN;
-      currentMax = SILVER_MAX;
-      nextLevelMin = GOLD_MIN;
+      currentMin = silverMin;
+      currentMax = silverMax;
+      nextLevelMin = goldMin;
       nextLevel = 'Gold';
-    } else if (mys <= GOLD_MAX) {
+    } else if (serverLevel == 'Gold' ||
+        (serverLevel == null && mys < platinumMin)) {
       level = 'Gold';
       color = AdaptiveColors.foreground(context, const Color(0xFFFF9800));
-      currentMin = GOLD_MIN;
-      currentMax = GOLD_MAX;
-      nextLevelMin = PLATINUM_MIN;
+      currentMin = goldMin;
+      currentMax = goldMax;
+      nextLevelMin = platinumMin;
       nextLevel = 'Platinum';
     } else {
       level = 'Platinum';
       color = AdaptiveColors.foreground(context, const Color(0xFF4DB6AC));
-      currentMin = PLATINUM_MIN;
-      currentMax = PLATINUM_MIN + 300; // Arbitrary max for display
+      currentMin = platinumMin;
+      currentMax = platinumMin + 300; // Arbitrary max for display
       nextLevelMin = currentMax;
       nextLevel = 'Max';
     }
@@ -76,11 +81,31 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
       remaining = nextLevelMin - mys;
     }
 
+    if (serverStatus != null) {
+      progress = (serverStatus['progress'] as num).toDouble();
+      remaining = (serverStatus['remaining'] as num).toDouble();
+    }
+    final protection = serverStatus?['protection'];
+    String? protectionMessage;
+    if (protection is Map) {
+      final deadline = DateTime.tryParse(protection['deadline'].toString());
+      final reference = protection['reference_balance'];
+      if (deadline != null && reference is num) {
+        final localDate = MaterialLocalizations.of(
+          context,
+        ).formatFullDate(deadline.toLocal());
+        final target = NumberFormat.decimalPattern('fr_FR').format(reference);
+        protectionMessage =
+            'Niveau conservé jusqu’au $localDate. Revenez à $target My’s pour le garder.';
+      }
+    }
+
     return {
       'level': level,
       'color': color,
       'progress': progress,
       'remaining': remaining,
+      'protectionMessage': protectionMessage,
       'nextLevel': nextLevel,
       'currentMin': currentMin,
       'currentMax': currentMax,
@@ -120,6 +145,8 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
         '/mys/history?per_page=5',
       );
       if (response['success'] == true) {
+        final status = response['ambassador_status'];
+        if (status is Map<String, dynamic>) _ambassadorStatus = status;
         final earningsData = response['earnings'];
         if (earningsData is Map && earningsData.containsKey('data')) {
           _earnings = List<Map<String, dynamic>>.from(earningsData['data']);
@@ -559,9 +586,10 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
                       ),
                     ),
                     Text(
-                      levelInfo['remaining'] > 0
-                          ? '${levelInfo['remaining']} My\'s jusqu\'au ${levelInfo['nextLevel'].toUpperCase()}'
-                          : 'Niveau maximum atteint',
+                      levelInfo['protectionMessage'] as String? ??
+                          (levelInfo['remaining'] > 0
+                              ? '${levelInfo['remaining']} My\'s jusqu\'au ${levelInfo['nextLevel'].toUpperCase()}'
+                              : 'Niveau maximum atteint'),
                       style: TextStyle(
                         fontSize: 11,
                         color: AdaptiveColors.foreground(
@@ -842,10 +870,10 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
                 : _buildTierStatusCard(
                     title: 'Silver',
                     subtitle: '0 - 50 My\'s',
-                    icon: userMys > SILVER_MAX
+                    icon: userMys > silverMax
                         ? Icons.check_circle
                         : Icons.lock_outline,
-                    color: userMys > SILVER_MAX
+                    color: userMys > silverMax
                         ? AdaptiveColors.surface(context, Colors.grey[400]!)
                         : AdaptiveColors.surface(context, Colors.grey[300]!),
                     bgColor: AdaptiveColors.surface(
@@ -865,16 +893,16 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
                 : _buildTierStatusCard(
                     title: 'Gold',
                     subtitle: '51 - 200 My\'s',
-                    icon: userMys > GOLD_MAX
+                    icon: userMys > goldMax
                         ? Icons.check_circle
                         : Icons.lock_outline,
-                    color: userMys > GOLD_MAX
+                    color: userMys > goldMax
                         ? AdaptiveColors.surface(
                             context,
                             const Color(0xFFFF9800),
                           )
                         : AdaptiveColors.surface(context, Colors.grey[300]!),
-                    bgColor: userMys > GOLD_MAX
+                    bgColor: userMys > goldMax
                         ? AdaptiveColors.surface(
                             context,
                             const Color(0xFFFFF7EE),
@@ -883,7 +911,7 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
                             context,
                             const Color(0xFFF0F0F0),
                           ),
-                    borderColor: userMys > GOLD_MAX
+                    borderColor: userMys > goldMax
                         ? AdaptiveColors.border(
                             context,
                             const Color(0xFFFFE0B2),
@@ -1047,9 +1075,10 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                remaining > 0
-                    ? 'Plus que $remaining My\'s pour ${nextLevel.toUpperCase()}'
-                    : 'Niveau maximum atteint !',
+                levelInfo['protectionMessage'] as String? ??
+                    (remaining > 0
+                        ? 'Plus que $remaining My\'s pour ${nextLevel.toUpperCase()}'
+                        : 'Niveau maximum atteint !'),
                 style: TextStyle(
                   fontSize: 11,
                   color: AdaptiveColors.foreground(context, Colors.grey[500]),
@@ -1257,7 +1286,7 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
               color: AdaptiveColors.surface(
                 context,
                 Colors.grey[350],
-              )?.withValues(alpha: 0.5),
+              ).withValues(alpha: 0.5),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -1367,6 +1396,13 @@ class _RecompensesScreenState extends State<RecompensesScreen> {
                   ),
                 ],
               ),
+            ),
+            TextButton(
+              onPressed: () => launchUrl(
+                Uri.parse('https://www.myreklam.fr/reglement'),
+                mode: LaunchMode.inAppBrowserView,
+              ),
+              child: const Text('Règlement du jeu'),
             ),
             // Tips row
             Padding(

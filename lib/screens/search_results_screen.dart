@@ -1,5 +1,6 @@
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:myreklam/widgets/premium_seal.dart';
 import 'package:myreklam/config/api_config.dart';
 import 'package:myreklam/screens/particulier_main_screen.dart';
 import 'package:myreklam/screens/search_screen.dart';
@@ -1381,7 +1382,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     final eventId = event['id']?.toString() ?? '';
     final title = event['title']?.toString() ?? 'Événement';
     final createdAt = event['created_at']?.toString();
-    final eventDate = event['event_date']?.toString() ?? '';
+    final start = (event['event_date'] ?? event['start_date'])?.toString();
+    final end = event['end_date']?.toString();
+    final dates = <String?>[start, if (end != start) end]
+        .whereType<String>()
+        .map((date) => date.split('T').first.split('-').reversed.join('/'));
+    final eventDate = dates.join(' au ');
     final isNationwide = event['is_nationwide'] == true;
     final area = isNationwide
         ? 'Toute la France'
@@ -1402,6 +1408,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     final isProUser = user?['account_type']?.toString().toLowerCase() == 'pro';
 
     return EvenementCard(
+      isExpired: event['is_expired'] == true,
       profileImage: avatarUrl,
       username: userName,
       userType: isProUser ? 'Professionnel' : 'Particulier',
@@ -2390,9 +2397,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           radius: 24,
           accountType: accountType,
         ),
-        title: Text(
-          name,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+        title: Row(
+          children: [
+            Flexible(child: Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15))),
+            if (accountType == 'pro' && user['is_premium'] == true) ...[
+              const SizedBox(width: 6),
+              const PremiumSeal(),
+            ],
+          ],
         ),
         subtitle: Row(
           children: [

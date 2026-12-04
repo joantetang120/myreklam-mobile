@@ -1,4 +1,5 @@
 import 'package:myreklam/theme/app_theme.dart';
+import 'package:myreklam/widgets/mention_picker_button.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:myreklam/models/delegation.dart';
@@ -3581,7 +3582,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             }
             final avatarUrl = ApiConfig.resolveMediaUrl(rawAvatarUrl);
 
-            final body = comment['body']?.toString() ?? '';
+            final body = readableMentions(comment['body']?.toString() ?? '');
             final createdAt = comment['created_at'];
             String timeAgo = 'à l\'instant';
             if (createdAt != null) {
@@ -3951,6 +3952,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           child: TextField(
                             controller: ctrl,
                             decoration: InputDecoration(
+                              suffixIcon: MentionPickerButton(controller: ctrl),
                               hintText: replyingToName != null
                                   ? 'Écrire une réponse...'
                                   : 'Écrire un commentaire...',
@@ -4009,7 +4011,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     bool isReply = false,
   }) {
     final user = comment['user'] as Map<String, dynamic>?;
-    final body = comment['body']?.toString() ?? '';
+    final body = readableMentions(comment['body']?.toString() ?? '');
     final commentId = comment['id'];
     final commentIdInt = commentId is int
         ? commentId
@@ -4310,6 +4312,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     controller: ctrl,
                     autofocus: true,
                     decoration: InputDecoration(
+                      suffixIcon: MentionPickerButton(controller: ctrl),
                       hintText: 'Écrire une réponse...',
                       filled: true,
                       fillColor: AdaptiveColors.surface(

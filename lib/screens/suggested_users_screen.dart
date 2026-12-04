@@ -1,5 +1,6 @@
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:myreklam/widgets/premium_seal.dart';
 import 'package:myreklam/services/profile_service.dart';
 import 'package:myreklam/screens/profile_particulier/particulier_public_view_screen.dart';
 import 'package:myreklam/screens/profile_pro/pro_publicView_Screen.dart';
@@ -215,15 +216,21 @@ class _SuggestedUsersScreenState extends State<SuggestedUsersScreen> {
                                     accountType: isPro ? 'pro' : 'particulier',
                                   ),
                                   const SizedBox(height: 12),
-                                  Text(
-                                    name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Flexible(child: Text(
+                                        name,
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                      )),
+                                      if (isPro && user['is_premium'] == true) ...[
+                                        const SizedBox(width: 6),
+                                        const PremiumSeal(size: 18),
+                                      ],
+                                    ],
                                   ),
                                   const SizedBox(height: 4),
                                   Text(

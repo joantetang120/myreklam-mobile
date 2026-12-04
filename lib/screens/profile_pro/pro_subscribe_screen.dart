@@ -188,7 +188,7 @@ class _ProSubscribeScreenState extends State<ProSubscribeScreen> {
     'Accès à la messagerie',
     'Convertir mes My\'s en récompense',
     'Profil (Premium)',
-    'Badge "Profil vérifié"',
+    'Badge Premium sur le profil',
     'Répondre aux avis',
   ];
 

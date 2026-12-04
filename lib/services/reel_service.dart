@@ -86,6 +86,7 @@ class ReelService {
             ? 'Reel partagé sur MyReklam'
             : caption.trim(),
         'visibility': visibility,
+        'publication_kind': 'reel',
       },
     );
     final id = created['data']?['id']?.toString();

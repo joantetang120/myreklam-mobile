@@ -6,6 +6,8 @@ import 'package:myreklam/services/profile_service.dart';
 import 'package:myreklam/services/api_client.dart';
 import 'package:myreklam/utils/user_session.dart';
 
+import 'package:myreklam/widgets/profile_city_fields.dart';
+
 class ParticulierInfoScreen extends StatefulWidget {
   const ParticulierInfoScreen({super.key});
 
@@ -16,6 +18,8 @@ class ParticulierInfoScreen extends StatefulWidget {
 class _ParticulierInfoScreenState extends State<ParticulierInfoScreen> {
   final TextEditingController _pseudoController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final _cityController = TextEditingController();
+  final _postalCodeController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   final _profileService = ProfileService();
   bool _isLoading = false;
@@ -24,6 +28,8 @@ class _ParticulierInfoScreenState extends State<ParticulierInfoScreen> {
   void dispose() {
     _pseudoController.dispose();
     _phoneController.dispose();
+    _cityController.dispose();
+    _postalCodeController.dispose();
     super.dispose();
   }
 
@@ -36,6 +42,8 @@ class _ParticulierInfoScreenState extends State<ParticulierInfoScreen> {
       await _profileService.completeParticulierProfile(
         pseudo: _pseudoController.text.trim(),
         phone: _phoneController.text.trim(),
+        city: _cityController.text.trim(),
+        postalCode: _postalCodeController.text.trim(),
       );
       UserSession().markProfileCompleted();
 
@@ -451,7 +459,15 @@ class _ParticulierInfoScreenState extends State<ParticulierInfoScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 20),
+                  ProfileCityFields(
+                    city: _cityController,
+                    postalCode: _postalCodeController,
+                  ),
+                  const Text(
+                    'La ville et le code postal sont publics si vous les renseignez. Vous pouvez les masquer dans Mon profil.',
+                  ),
+                  const SizedBox(height: 20),
                   // Suivant Button
                   SizedBox(
                     width: double.infinity,

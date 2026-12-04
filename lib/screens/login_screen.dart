@@ -1,13 +1,12 @@
+import 'privacy_screen.dart';
 import 'package:myreklam/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'register_screen.dart';
-import 'privacy_screen.dart';
 import 'forgot_password_screen.dart';
 import 'package:myreklam/services/auth_service.dart';
 import 'package:myreklam/services/api_client.dart';
-import 'package:myreklam/services/google_sign_in_service.dart';
 import 'package:myreklam/services/token_storage.dart';
 import 'package:myreklam/utils/auth_navigator.dart';
 import 'package:myreklam/utils/user_session.dart';
@@ -27,7 +26,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = AuthService();
-  final _googleSignInService = GoogleSignInService();
 
   @override
   void dispose() {
@@ -297,6 +295,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: () => launchUrl(Uri.parse('https://www.myreklam.fr/reglement'), mode: LaunchMode.inAppBrowserView),
+                        child: const Text('Règlement du jeu'),
+                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: RichText(
@@ -532,64 +534,4 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Future<void> _handleGoogleLogin() async {
-    setState(() => _isLoading = true);
-
-    try {
-      final response = await _googleSignInService.signIn(
-        confirmNewAccountAge: () => confirmAgeBand(context),
-        confirmNewAccountTerms: () => confirmNewAccountTerms(context),
-      );
-
-      if (!mounted) return;
-
-      if (response['user'] != null) {
-        await _navigateAfterAuth(response['user']);
-      }
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.firstError),
-          backgroundColor: AdaptiveColors.surface(context, Colors.red),
-        ),
-      );
-    } catch (e) {
-      debugPrint('Google Sign-In error: $e');
-      if (!mounted) return;
-      final message = e.toString().contains('annul')
-          ? 'Connexion Google annul\u00e9e.'
-          : 'Erreur de connexion Google. Veuillez r\u00e9essayer.';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$message\n$e'),
-          backgroundColor: AdaptiveColors.surface(context, Colors.red),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Widget _buildSocialButton(String assetPath, {VoidCallback? onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 60,
-        height: 60,
-        decoration: BoxDecoration(
-          color: AdaptiveColors.surface(context, Colors.white),
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: Center(child: Image.asset(assetPath, width: 24, height: 24)),
-      ),
-    );
-  }
 }

@@ -7,7 +7,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:myreklam/config/api_config.dart';
 import 'package:myreklam/services/profile_service.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:myreklam/widgets/profile_banner_editor.dart';
 import 'package:myreklam/services/mys_earning_service.dart';
 import 'package:myreklam/utils/user_session.dart';
 import 'package:myreklam/widgets/mys_reward_modal.dart';
@@ -53,7 +53,6 @@ class _ProProfileEntrepriseScreenState extends State<ProProfileEntrepriseScreen>
   String? _selectedSecteur;
   String? _bannerUrl;
   List<String> _gallery = [];
-  bool _isUploadingBanner = false;
   bool _isUploadingGallery = false;
 
   @override
@@ -493,44 +492,7 @@ class _ProProfileEntrepriseScreenState extends State<ProProfileEntrepriseScreen>
           _buildSectionCard(
             icon: Icons.image_outlined,
             title: 'Bannière de l\'entreprise',
-            child: Column(
-              children: [
-                if (_bannerUrl != null && _bannerUrl!.isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      _buildImageUrl(_bannerUrl),
-                      width: double.infinity,
-                      height: 120,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          width: double.infinity,
-                          height: 120,
-                          color: AdaptiveColors.surface(
-                            context,
-                            Colors.grey[300],
-                          ),
-                          child: const Icon(Icons.image_not_supported),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                _buildUploadButton(
-                  label: _bannerUrl != null && _bannerUrl!.isNotEmpty
-                      ? 'Changer la bannière'
-                      : 'Importer une bannière',
-                  color: AdaptiveColors.foreground(
-                    context,
-                    const Color(0xFF2E9B5B),
-                  ),
-                  onTap: _pickAndUploadBanner,
-                  isLoading: _isUploadingBanner,
-                ),
-              ],
-            ),
+            child: ProfileBannerEditor(banner: _bannerUrl),
           ),
           const SizedBox(height: 16),
 
@@ -845,111 +807,6 @@ class _ProProfileEntrepriseScreenState extends State<ProProfileEntrepriseScreen>
         ),
       ],
     );
-  }
-
-  Future<void> _pickAndUploadBanner() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1920,
-      maxHeight: 1080,
-      imageQuality: 85,
-    );
-
-    if (pickedFile == null) return;
-
-    // Verify file exists and is readable
-    final originalFile = File(pickedFile.path);
-    if (!await originalFile.exists()) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Fichier introuvable'),
-            backgroundColor: AdaptiveColors.surface(context, Colors.red),
-          ),
-        );
-      }
-      return;
-    }
-
-    // Check file size
-    final fileSize = await originalFile.length();
-    if (fileSize == 0) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Fichier vide'),
-            backgroundColor: AdaptiveColors.surface(context, Colors.red),
-          ),
-        );
-      }
-      return;
-    }
-
-    // Copy file to temp directory to avoid issues with same image selection
-    File? tempFile;
-    try {
-      final tempDir = await getTemporaryDirectory();
-      final fileName = 'banner_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      tempFile = await originalFile.copy('${tempDir.path}/$fileName');
-    } catch (e) {
-      debugPrint('Error copying file: $e');
-      // If copy fails, use original file
-      tempFile = originalFile;
-    }
-
-    setState(() => _isUploadingBanner = true);
-
-    try {
-      debugPrint('Uploading banner: ${tempFile.path}, size: $fileSize bytes');
-      final response = await _profileService.uploadBanner(tempFile);
-
-      if (response['success'] == true) {
-        setState(() {
-          _bannerUrl = response['banner_url'];
-        });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Bannière mise à jour avec succès !'),
-              backgroundColor: AdaptiveColors.surface(
-                context,
-                Color(0xFF2E9B5B),
-              ),
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      debugPrint('Banner upload error: $e');
-      if (mounted) {
-        String errorMessage = 'Erreur lors de l\'upload';
-        if (e.toString().contains('must be an image')) {
-          errorMessage =
-              'Format d\'image non reconnu. Essayez une autre image (JPEG, PNG).';
-        } else if (e.toString().contains('too large')) {
-          errorMessage = 'Image trop lourde (max 20Mo)';
-        } else {
-          errorMessage = 'Erreur: ${e.toString().split('\n').first}';
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: AdaptiveColors.surface(context, Colors.red),
-          ),
-        );
-      }
-    } finally {
-      // Clean up temp file if it was created and is different from original
-      if (tempFile.path != originalFile.path && await tempFile.exists()) {
-        try {
-          await tempFile.delete();
-        } catch (e) {
-          debugPrint('Error deleting temp file: $e');
-        }
-      }
-      setState(() => _isUploadingBanner = false);
-    }
   }
 
   Future<void> _showMediaPickerChoice() async {
