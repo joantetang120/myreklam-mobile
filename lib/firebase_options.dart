@@ -58,14 +58,14 @@ class DefaultFirebaseOptions {
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCR5RvO_ME986BERLVC1uUD3iuXrAQSnP8',
-    appId: '1:166441708619:ios:7ae549b1099b43a51b31ce',
+    appId: '1:166441708619:ios:b9f54d758662bee01b31ce',
     messagingSenderId: '166441708619',
     projectId: 'myreklam-7b2d9',
     storageBucket: 'myreklam-7b2d9.firebasestorage.app',
     androidClientId:
         '166441708619-e63s1vkkj2cbnqi43j542uscj94n5oid.apps.googleusercontent.com',
     iosClientId:
-        '166441708619-o38o8rtne2rsie3ur6io1aq0finjtefs.apps.googleusercontent.com',
-    iosBundleId: 'com.example.myreklam',
+        '166441708619-29cn3er22uqtg54bbeb4eqc8ap2dg5ii.apps.googleusercontent.com',
+    iosBundleId: 'com.myreklam.app',
   );
 }
